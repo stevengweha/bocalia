@@ -28,8 +28,11 @@ Il faut Python 3.10 ou plus récent.
 ```bash
 git clone https://github.com/stevengweha/bocalia.git
 cd bocalia
-pip install -r requirements.txt
-pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-convert.txt
+uv venv
+# Windows PowerShell : .venv\Scripts\Activate.ps1
+# macOS/Linux : source .venv/bin/activate
+uv pip install -r requirements.txt
+uv pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-convert.txt
 python convert_models.py
 python app.py
 ```
