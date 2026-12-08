@@ -67,17 +67,17 @@ async def load_models():
 
 @app.get("/")
 async def home(request: Request):
-    return templates.TemplateResponse("home.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="home.html")
 
 
 @app.get("/nuages")
 async def page_nuages(request: Request):
-    return templates.TemplateResponse("nuages.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="nuages.html")
 
 
 @app.get("/chiffres")
 async def page_chiffres(request: Request):
-    return templates.TemplateResponse("chiffres.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="chiffres.html")
 
 
 @app.post("/predict/")
