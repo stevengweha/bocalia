@@ -1,9 +1,10 @@
 import argparse
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 import tensorflow as tf
-import tf2onnx
 import torch
 import torchvision.models as models
 from tensorflow import keras
@@ -56,6 +57,7 @@ def main():
     )
 
     digit_model = keras.models.load_model(DIGIT_MODEL_PATH)
+
     @tf.function(
         input_signature=[
             tf.TensorSpec((None, 28, 28, 1), tf.float32, name="image")
@@ -70,11 +72,21 @@ def main():
             temp_dir,
             signatures={"serving_default": predict_digits},
         )
-        tf2onnx.convert.from_saved_model(
-            temp_dir,
-            signature_def="serving_default",
-            opset=17,
-            output_path=str(args.output_dir / "digit_model.onnx"),
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "tf2onnx.convert",
+                "--saved-model",
+                temp_dir,
+                "--signature_def",
+                "serving_default",
+                "--opset",
+                "17",
+                "--output",
+                str(args.output_dir / "digit_model.onnx"),
+            ],
+            check=True,
         )
 
 
