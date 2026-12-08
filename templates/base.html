@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}{% endblock %} · Bocalia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', path='css/charte.css') }}">
+</head>
+<body>
+<main>
+  <header class="hero">
+    <a href="/" aria-label="Accueil Bocalia" class="hero-link">
+                  <svg viewBox="0 0 64 80" aria-hidden="true">
+        <defs>
+          <clipPath id="bocal-interieur">
+            <rect x="11.5" y="19.5" width="41" height="53" rx="8.5"/>
+          </clipPath>
+        </defs>
+        <rect x="14" y="7" width="36" height="9" rx="2" fill="currentColor"/>
+        <rect x="10" y="17" width="44" height="56" rx="10" fill="none" stroke="currentColor" stroke-width="3"/>
+        <rect x="8" y="42" width="48" height="36" fill="#ffd54a" clip-path="url(#bocal-interieur)"/>
+        <circle cx="25" cy="54" r="2.2" fill="#fff"/>
+        <circle cx="36" cy="61" r="1.6" fill="#fff"/>
+      </svg>
+    </a>
+    <div class="hero-text">
+      <p class="brand">Bocalia</p>
+      <h1>{% block heading %}{% endblock %}</h1>
+      <p class="lead">{% block lead %}{% endblock %}</p>
+    </div>
+    {% if request and request.url.path != "/" %}
+    <a href="/" class="home-btn" aria-label="Retour à l'accueil" title="Accueil">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg>
+    </a>
+    {% endif %}
+  </header>
+  {% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Nuages{% endblock %}
+{% block heading %}Quel est ce nuage ?{% endblock %}
+{% block lead %}Prenez le ciel en photo : Bocalia vous dit quel type de nuage domine.{% endblock %}
+{% block content %}
+<div class="grid">
+  <section class="panel" aria-label="Photo">
+    <div class="stage" id="stage">
+      <img id="preview" alt="Photo choisie">
+      <div class="hint">
+        <strong>Déposez une photo ici</strong>
+        ou utilisez les boutons ci-dessous. Vous pouvez aussi coller une image (Ctrl/⌘ + V).
+      </div>
+      <div class="busy" role="status"><div><div class="spin"></div>Analyse en cours…</div></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="pick" type="button">Choisir une photo</button>
+      <button class="btn" id="shoot" type="button">Prendre une photo</button>
+      <button class="btn" id="reset" type="button" hidden>Effacer</button>
+    </div>
+    <input type="file" id="fileGallery" accept="image/*">
+    <input type="file" id="fileCamera" accept="image/*" capture="environment">
+    <p class="tip">Cadrez le ciel en entier, sans zoom. Évitez le soleil en plein centre.</p>
+  </section>
+
+  <section class="panel result" aria-live="polite" aria-label="Résultat">
+    <h2>Résultat</h2>
+    <p class="empty" id="empty">Votre réponse arrivera ici dès que la photo sera envoyée.</p>
+
+    <div id="out" hidden>
+      <p class="name" id="name"></p>
+      <p class="meta" id="altName"></p>
+      <div class="meter" role="meter" aria-label="Certitude" aria-valuemin="0" aria-valuemax="100" id="meterBox"><span id="bar"></span></div>
+      <div class="conf"><span>Certitude</span><strong id="conf"></strong></div>
+      <p class="warn" id="warn" hidden>Résultat peu sûr. Essayez une photo plus nette ou mieux cadrée.</p>
+      <p class="desc" id="desc"></p>
+      <ul class="alts" id="alts" hidden></ul>
+    </div>
+
+    <p class="error" id="err" role="alert" hidden></p>
+  </section>
+</div>
+
+<section class="panel info">
+  <h2>Que fait ce mode ?</h2>
+  <p>Vous envoyez une photo du ciel. Un modèle d'intelligence artificielle, qui a étudié de nombreuses photos de nuages, reconnaît le type de nuage qui domine l'image parmi 7 catégories.</p>
+
+  <h3>Les 7 catégories reconnues</h3>
+  <ul>
+    <li><strong>Cirrus</strong> : nuages fins et filamenteux, très hauts. Ils annoncent parfois un changement de temps.</li>
+    <li><strong>Ciel dégagé</strong> : aucun nuage notable.</li>
+    <li><strong>Cumulonimbus</strong> : nuages d'orage, sombres à la base. Ils peuvent apporter averses et rafales.</li>
+    <li><strong>Cumulus</strong> : nuages blancs et bombés, typiques du beau temps.</li>
+    <li><strong>Cumulus de haute altitude</strong> : petits nuages en grains ou en moutons, très hauts (type altocumulus).</li>
+    <li><strong>Stratus</strong> : nappe grise et uniforme, souvent associée à un temps couvert.</li>
+    <li><strong>Stratocumulus</strong> : gros rouleaux ou plaques grises et blanches, avec des trouées.</li>
+  </ul>
+
+  <h3>Pour une bonne photo</h3>
+  <ul>
+    <li>Cadrez le ciel en entier, sans zoom.</li>
+    <li>Évitez de placer le soleil au centre de l'image.</li>
+    <li>Privilégiez la lumière du jour et une photo nette.</li>
+  </ul>
+
+  <h3>Comprendre le résultat</h3>
+  <p>La <strong>certitude</strong> indique à quel point le modèle est sûr de sa réponse. En dessous de 50 %, le résultat est peu fiable : essayez une autre photo. Les autres catégories possibles s'affichent aussi, pour que vous voyiez les hésitations du modèle.</p>
+
+  <h3>Limites</h3>
+  <p>Bocalia ne prévoit pas la météo. Le modèle peut se tromper, surtout sur des photos floues, très sombres, ou qui ne montrent pas vraiment le ciel. L'application ne conserve pas vos photos après l'analyse.</p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='js/nuages.js') }}"></script>
+{% endblock %}

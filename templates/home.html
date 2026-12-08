@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Accueil{% endblock %}
+{% block heading %}Bienvenue dans Bocalia{% endblock %}
+{% block lead %}Un bocal, de petits modèles d'IA. Ouvrez-le et essayez-les en un clin d'œil.{% endblock %}
+{% block content %}
+<div class="grid">
+  <a class="panel choice" href="/nuages">
+    <span class="choice-icon" aria-hidden="true">☁️</span>
+    <h2>Nuages</h2>
+    <p>Prenez le ciel en photo : Bocalia vous indique quel type de nuage domine.</p>
+    <span class="btn primary">Analyser un nuage</span>
+  </a>
+  <a class="panel choice" href="/chiffres">
+    <span class="choice-icon" aria-hidden="true">✏️</span>
+    <h2>Chiffres</h2>
+    <p>Dessinez un ou plusieurs chiffres à la souris ou au doigt : le modèle les lit.</p>
+    <span class="btn primary">Dessiner un nombre</span>
+  </a>
+</div>
+
+<section class="panel info">
+  <h2>Qu'est-ce que Bocalia ?</h2>
+  <p>Bocalia est un bocal à modèles d'intelligence artificielle. Un modèle d'IA est un programme qui a appris à faire une tâche précise en étudiant beaucoup d'exemples. Ici, chaque modèle a son mode, et vous pouvez l'essayer directement dans votre navigateur, sans rien installer.</p>
+
+  <h3>Comment l'utiliser</h3>
+  <ol class="steps">
+    <li>Choisissez un mode ci-dessus.</li>
+    <li>Donnez-lui une image : une photo du ciel, ou un dessin de chiffres.</li>
+    <li>Le modèle analyse votre image et affiche sa réponse, avec son niveau de certitude.</li>
+  </ol>
+
+  <p class="muted">Pour l'instant, deux modèles sont disponibles. D'autres viendront au fil du temps.</p>
+</section>
+{% endblock %}

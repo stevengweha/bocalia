@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+python-multipart
+jinja2
+numpy
+Pillow
+opencv-python
+torch
+torchvision
+tensorflow

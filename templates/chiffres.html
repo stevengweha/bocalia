@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Chiffres{% endblock %}
+{% block heading %}Quel nombre ?{% endblock %}
+{% block lead %}Dessinez un ou plusieurs chiffres : le modèle les lit de gauche à droite.{% endblock %}
+{% block content %}
+<div class="grid">
+  <section class="panel" aria-label="Zone de dessin">
+    <canvas id="pad" class="pad" width="280" height="280" aria-label="Zone de dessin"></canvas>
+    <div class="actions">
+      <button class="btn primary" id="guess" type="button">Deviner</button>
+      <button class="btn" id="clear" type="button">Effacer</button>
+    </div>
+    <p class="tip">Écrivez un ou plusieurs chiffres avec un trait épais, en laissant un petit espace entre eux.</p>
+  </section>
+
+  <section class="panel result" aria-live="polite" aria-label="Résultat">
+    <h2>Résultat</h2>
+    <p class="empty" id="empty">Dessinez un nombre puis cliquez sur « Deviner ».</p>
+    <div id="out" hidden>
+      <p class="name" id="name"></p>
+      <p class="meta">Nombre reconnu</p>
+      <div class="meter" role="meter" aria-label="Certitude" aria-valuemin="0" aria-valuemax="100"><span id="bar"></span></div>
+      <div class="conf"><span>Certitude (plus faible chiffre)</span><strong id="conf"></strong></div>
+      <ul class="alts" id="digits" hidden></ul>
+    </div>
+    <p class="error" id="err" role="alert" hidden></p>
+  </section>
+</div>
+
+<section class="panel info">
+  <h2>Que fait ce mode ?</h2>
+  <p>Vous dessinez un ou plusieurs chiffres dans la zone noire. Le modèle, qui a étudié des chiffres écrits à la main, lit chacun d'eux puis les assemble de gauche à droite. Par exemple, « 24 » ou « 999 ».</p>
+
+  <h3>Comment dessiner</h3>
+  <ul>
+    <li>Utilisez un trait épais, comme un gros feutre.</li>
+    <li>Écrivez les chiffres bien au centre de la zone.</li>
+    <li>Laissez un petit espace entre deux chiffres, pour qu'ils ne se touchent pas.</li>
+    <li>Dessinez à la souris, au doigt ou au stylet.</li>
+  </ul>
+
+  <h3>Ce qui se passe quand vous cliquez sur « Deviner »</h3>
+  <ol class="steps">
+    <li>Le dessin est nettoyé pour ne garder que les traits.</li>
+    <li>Chaque chiffre est isolé.</li>
+    <li>Le modèle lit chaque chiffre séparément.</li>
+    <li>Les chiffres sont assemblés dans l'ordre, de gauche à droite.</li>
+  </ol>
+
+  <h3>Comprendre le résultat</h3>
+  <p>La certitude affichée correspond au chiffre le moins sûr du nombre, c'est son maillon faible. Le détail de chaque chiffre s'affiche sous le résultat, avec sa propre certitude.</p>
+
+  <h3>Limites</h3>
+  <p>Un chiffre très mal écrit, ou deux chiffres collés, peut être mal lu. Le modèle ne reconnaît que les chiffres de 0 à 9 : les lettres et les symboles ne sont pas pris en compte.</p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='js/chiffres.js') }}"></script>
+{% endblock %}
