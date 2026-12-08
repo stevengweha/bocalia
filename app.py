@@ -4,9 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import cv2
-import torch
-import torchvision.models as models
-import torchvision.transforms as transforms
+import onnxruntime as ort
 import uvicorn
 from PIL import Image
 from fastapi import FastAPI, File, UploadFile, Request
@@ -14,7 +12,6 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
-from tensorflow import keras
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -29,22 +26,15 @@ app.add_middleware(
 )
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
-CLOUD_MODEL_PATH = BASE_DIR / "models" / "complete_resnet18_model.pt"
-DIGIT_MODEL_PATH = BASE_DIR / "models" / "visu_number_CNN.keras"
+CLOUD_MODEL_PATH = BASE_DIR / "models" / "cloud_model.onnx"
+DIGIT_MODEL_PATH = BASE_DIR / "models" / "digit_model.onnx"
 CLOUD_CLASSES = [
     "cirriform clouds", "clear sky", "cumulonimbus clouds", "cumulus clouds",
     "high cumuliform clouds", "stratiform clouds", "stratocumulus clouds",
 ]
 
-cloud_transforms = transforms.Compose([
-    transforms.Resize(256),
-    transforms.CenterCrop(224),
-    transforms.ToTensor(),
-    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
-])
-
-cloud_model = None
-digit_model = None
+cloud_session = None
+digit_session = None
 
 
 def log(message: str, level: str = "INFO"):
@@ -54,32 +44,24 @@ def log(message: str, level: str = "INFO"):
     print(f"{colors.get(level.upper(), '')}[{level}] {now} — {message}\033[0m")
 
 
-def load_cloud_model():
-    torch.serialization.add_safe_globals([models.resnet.ResNet])
-    ckpt = torch.load(CLOUD_MODEL_PATH, map_location="cpu", weights_only=False)
-    if isinstance(ckpt, dict) and "model_state_dict" in ckpt:
-        m = models.resnet18(weights=None)
-        m.fc = torch.nn.Linear(m.fc.in_features, len(CLOUD_CLASSES))
-        m.load_state_dict(ckpt["model_state_dict"])
-    else:
-        m = ckpt
-    return m.eval()
-
-
 @app.on_event("startup")
 async def load_models():
-    global cloud_model, digit_model
+    global cloud_session, digit_session
     try:
-        cloud_model = load_cloud_model()
-        log("Modèle nuages (PyTorch) chargé.", "SUCCESS")
+        cloud_session = ort.InferenceSession(
+            str(CLOUD_MODEL_PATH), providers=["CPUExecutionProvider"]
+        )
+        log("Modèle nuages (ONNX) chargé.", "SUCCESS")
     except Exception as e:
-        cloud_model = None
+        cloud_session = None
         log(f"Erreur modèle nuages : {e}", "ERROR")
     try:
-        digit_model = keras.models.load_model(DIGIT_MODEL_PATH)
-        log("Modèle chiffres (Keras) chargé.", "SUCCESS")
+        digit_session = ort.InferenceSession(
+            str(DIGIT_MODEL_PATH), providers=["CPUExecutionProvider"]
+        )
+        log("Modèle chiffres (ONNX) chargé.", "SUCCESS")
     except Exception as e:
-        digit_model = None
+        digit_session = None
         log(f"Erreur modèle chiffres : {e}", "ERROR")
 
 
@@ -100,16 +82,34 @@ async def page_chiffres(request: Request):
 
 @app.post("/predict/")
 async def predict_cloud(file: UploadFile = File(...)):
-    if cloud_model is None:
+    if cloud_session is None:
         return JSONResponse({"error": "Le modèle nuages n’est pas chargé."}, status_code=500)
     try:
         image = Image.open(io.BytesIO(await file.read())).convert("RGB")
-        x = cloud_transforms(image).unsqueeze(0)
-        with torch.no_grad():
-            probs = torch.softmax(cloud_model(x), dim=1)[0]
-        top = torch.topk(probs, k=3)
-        items = [{"label": CLOUD_CLASSES[i], "confidence": float(p)}
-                 for p, i in zip(top.values.tolist(), top.indices.tolist())]
+        width, height = image.size
+        if width <= height:
+            resized = (256, int(256 * height / width))
+        else:
+            resized = (int(256 * width / height), 256)
+        image = image.resize(resized, Image.Resampling.BILINEAR)
+        left = round((image.width - 224) / 2)
+        top = round((image.height - 224) / 2)
+        image = image.crop((left, top, left + 224, top + 224))
+
+        x = np.asarray(image, dtype=np.float32) / 255.0
+        x = (x - np.array([0.485, 0.456, 0.406], dtype=np.float32)) / np.array(
+            [0.229, 0.224, 0.225], dtype=np.float32
+        )
+        x = np.transpose(x, (2, 0, 1))[None, ...]
+        input_name = cloud_session.get_inputs()[0].name
+        logits = cloud_session.run(None, {input_name: x})[0][0]
+        scores = np.exp(logits - np.max(logits))
+        probs = scores / scores.sum()
+        top_indices = np.argsort(probs)[-3:][::-1]
+        items = [
+            {"label": CLOUD_CLASSES[i], "confidence": float(probs[i])}
+            for i in top_indices
+        ]
         log(f"Nuage : {items[0]['label']} ({items[0]['confidence']:.2f})", "SUCCESS")
         return {"prediction": items[0]["label"],
                 "confidence": items[0]["confidence"],
@@ -171,7 +171,7 @@ def preprocess_digits(gray: np.ndarray) -> np.ndarray:
 
 @app.post("/predict-digit/")
 async def predict_digit(file: UploadFile = File(...)):
-    if digit_model is None:
+    if digit_session is None:
         return JSONResponse({"error": "Le modèle chiffres n’est pas chargé."}, status_code=500)
     try:
         raw = await file.read()
@@ -180,7 +180,8 @@ async def predict_digit(file: UploadFile = File(...)):
             raise ValueError("Image illisible.")
 
         batch = preprocess_digits(gray)
-        probs = digit_model.predict(batch, verbose=0)
+        input_name = digit_session.get_inputs()[0].name
+        probs = digit_session.run(None, {input_name: batch})[0]
 
         # Certains modèles retournent des logits plutôt que des probabilités.
         if not np.allclose(probs.sum(axis=1), 1.0, atol=1e-3):

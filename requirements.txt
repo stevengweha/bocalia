@@ -4,7 +4,5 @@ python-multipart
 jinja2
 numpy
 Pillow
-opencv-python
-torch
-torchvision
-tensorflow
+opencv-python-headless<4.12
+onnxruntime

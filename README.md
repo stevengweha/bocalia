@@ -18,8 +18,8 @@ Un bocal à modèles d'intelligence artificielle : plusieurs petits modèles, r�
 
 | Mode | Ce qu'il fait | Technologie |
 |------|---------------|-------------|
-| ☁️ **Nuages** | Reconnaît le type de nuage qui domine une photo du ciel, parmi 7 catégories. | PyTorch, ResNet18 |
-| ✏️ **Chiffres** | Lit un ou plusieurs chiffres dessinés à la souris ou au doigt, de gauche à droite. | Keras, CNN |
+| ☁️ **Nuages** | Reconnaît le type de nuage qui domine une photo du ciel, parmi 7 catégories. | ResNet18, ONNX Runtime |
+| ✏️ **Chiffres** | Lit un ou plusieurs chiffres dessinés à la souris ou au doigt, de gauche à droite. | CNN, ONNX Runtime |
 
 ## Démarrage rapide
 
@@ -29,10 +29,24 @@ Il faut Python 3.10 ou plus récent.
 git clone https://github.com/stevengweha/bocalia.git
 cd bocalia
 pip install -r requirements.txt
+pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-convert.txt
+python convert_models.py
 python app.py
 ```
 
 Puis ouvre [http://localhost:8070](http://localhost:8070) dans ton navigateur.
+La conversion des modèles est nécessaire une seule fois. Docker l’effectue
+automatiquement pendant la construction de l’image.
+
+## Docker
+
+```bash
+docker build -t bocalia .
+docker run --rm -p 8080:8080 bocalia
+```
+
+Le conteneur utilise ONNX Runtime pour l’inférence. PyTorch et TensorFlow ne
+sont installés que dans l’étape temporaire de conversion, pas dans l’image finale.
 
 ## Structure du projet
 
@@ -40,7 +54,9 @@ Puis ouvre [http://localhost:8070](http://localhost:8070) dans ton navigateur.
 bocalia/
 ├── app.py                   API FastAPI et routes des pages
 ├── requirements.txt
-├── models/                  poids des modèles (.pt, .keras)
+├── requirements-convert.txt
+├── convert_models.py
+├── models/                  poids source (.pt, .keras) et modèles convertis (.onnx)
 ├── templates/
 │   ├── base.html            charte commune : en-tête, titre, bouton accueil
 │   ├── home.html            présentation et choix du mode
