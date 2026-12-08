@@ -12,6 +12,7 @@ RUN apt-get update \
 
 COPY requirements-convert.txt .
 RUN uv pip install --system --no-cache \
+    --index-strategy unsafe-best-match \
     --index-url https://download.pytorch.org/whl/cpu \
     --extra-index-url https://pypi.org/simple \
     -r requirements-convert.txt
